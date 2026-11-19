@@ -81,11 +81,11 @@ PlayerSAO::PlayerSAO(ServerEnvironment *env_, RemotePlayer *player_, maskedu16 p
 	m_prop.selectionbox = aabb3f(-0.3f, 0.0f, -0.3f, 0.3f, 1.77f, 0.3f);
 	m_prop.pointable = true;
 	// Start of default appearance, this should be overwritten by Lua
-	m_prop.visual = "upright_sprite";
+	m_prop.visual = "mesh";
 	m_prop.visual_size = v3f(1, 2, 1);
+	m_prop.mesh = "character.b3d";
 	m_prop.textures.clear();
-	m_prop.textures.emplace_back("player.png");
-	m_prop.textures.emplace_back("player_back.png");
+	m_prop.textures.emplace_back("character.png");
 	m_prop.colors.clear();
 	m_prop.colors.emplace_back(255, 255, 255, 255);
 	m_prop.spritediv = v2s16(1,1);
@@ -135,12 +135,12 @@ void PlayerSAO::addedToEnvironment(u32 dtime_s)
 void PlayerSAO::removingFromEnvironment()
 {
 	ServerActiveObject::removingFromEnvironment();
-	if (m_player->getPlayerSAO() == this) {
+	//if (m_player->getPlayerSAO() == this) {
 		unlinkPlayerSessionAndSave();
 		for (u32 attached_particle_spawner : m_attached_particle_spawners) {
 			m_env->deleteParticleSpawner(attached_particle_spawner, false);
 		}
-	}
+	//}
 }
 
 std::string PlayerSAO::getClientInitializationData(u16 protocol_version, u16 ID)
