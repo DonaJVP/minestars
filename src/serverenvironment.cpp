@@ -437,31 +437,32 @@ RemotePlayer *ServerEnvironment::getPlayerByID(const uint16_t id) {
 // servers.minetest.net shows not more than 451 users, divided by those 300 servers)
 RemotePlayer *ServerEnvironment::getPlayer(const session_t peer_id)
 {
-	/*for (RemotePlayer *player : m_players) {
-		if (player->getPeerId() == peer_id)
+	for (RemotePlayer *player : m_players) {
+		if (player && player->getPeerId() == peer_id)
 			return player;
-	}*/
+	}
+	return NULL;
 	// Better use vector for less cpu usage (What i'm doing if SNE and MAPs uses the 70%)
-	RemotePlayer *ply = NULL;
+	/**RemotePlayer *ply = NULL;
 	try {
 		ply = m_players.at(peer_id);
 	} catch (const std::out_of_range& huh) {
-		//warningstream << FUNCTION_NAME << ": Player not found: " << peer_id << std::endl;
+		warningstream << FUNCTION_NAME << ": Player not found: " << peer_id << std::endl;
 		return NULL;
 	}
-	return ply;
+	return ply;**/
 }
 
 RemotePlayer *ServerEnvironment::getPlayer(const char* name)
 {
 	//NOTE: Disabled due to excess of jobs for cpu
-	/*for (RemotePlayer *player : m_players) {
-		if (strcmp(player->getName(), name) == 0)
+	for (RemotePlayer *player : m_players) {
+		if (player && strcmp(player->getName(), name) == 0)
 			return player;
-	}*/
-	if (PnameToID.find(std::string(name)) != PnameToID.end()) {
-		return m_players.at(PnameToID.at(std::string(name)));
 	}
+	/*if (PnameToID.find(std::string(name)) != PnameToID.end()) {
+		return m_players.at(PnameToID.at(std::string(name)));
+	}*/
 	return NULL;
 }
 
@@ -475,21 +476,21 @@ void ServerEnvironment::addPlayer(RemotePlayer *player)
 		//FATAL_ERROR_IF(getPlayer(player->getName()) != NULL, "Player name not unique");
 	}
 	// Add.
-	actionstream << "Adding player: " << player->player_id << std::endl;
+	actionstream << "Adding player: " << player->player_id << "; PeerID:" << player->getPeerId() << std::endl;
 	StoredPlayersIDs[player->player_id] = player;
 	
-	if (m_players.size() < player->player_id)
-		m_players.resize(player->player_id+1);
-	m_players[player->player_id] = player; //PlayerID
-	m_players[player->getPeerId()] = player; //PeerID
+	//if (m_players.size() < player->getPeerId())
+	//	m_players.resize(player->getPeerId());
+	//m_players[player->player_id] = player; //PlayerID
+	//m_players[player->getPeerId()] = player; //PeerID
+	m_players.push_back(player);
 	
 }
 
 void ServerEnvironment::removePlayer(RemotePlayer *player)
 {
 	StoredPlayersIDs.erase(player->player_id); //delete an stored id
-	for (std::vector<RemotePlayer *>::iterator it = m_players.begin();
-		it != m_players.end(); ++it) {
+	for (std::vector<RemotePlayer*>::iterator it = m_players.begin(); it != m_players.end(); ++it) {
 		if ((*it) == player) {
 			u16 id = DirectionsMAP[player->getPeerId()];
 			if (id != 0) {
@@ -1547,9 +1548,9 @@ void ServerEnvironment::step(float dtime)
 	/*
 		Manage active objects
 	*/
-	if (m_object_management_interval.step(dtime, 0.5)) {
+	//if (m_object_management_interval.step(dtime, 0.5)) {
 		removeRemovedObjects();
-	}
+	//}
 
 	/*
 		Manage particle spawner expiration
