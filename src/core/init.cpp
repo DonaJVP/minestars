@@ -775,7 +775,7 @@ void Server::init() {
         SNT = m_SNT;
         m_SNT->start();
     }
-    AreSlave = new bool(true);
+    AreSlave = new bool(false);
     *AreSlave = ServersNetworkObject->AreSlave;
     //errorstream << (AreSlave ? "true" : "false") << std::endl;
     //errorstream << (ServersNetworkObject->AreSlave ? "true" : "false") << std::endl;
