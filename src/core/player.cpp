@@ -39,7 +39,7 @@ PlayerSAO *Server::StageTwoClientInit(uint16_t _ID) {
     PlayerSAO *ps = nullptr;
     RemotePlayer *p = nullptr;
     Address addr;
-    errorstream << (AreSlave ? "true" : "false") << std::endl;
+    errorstream << (*AreSlave ? "true" : "false") << std::endl;
     if (!ServersNetworkObject->AreSlave) {
         verbosestream << FUNCTION_NAME << ": Player prejoining: " << _ID << std::endl;
         session_t peer_id = _ID;
@@ -325,7 +325,7 @@ PlayerSAO* Server::InitClientByMainServer(u16 ID, ClientDataHelper *client) {
 
 void Server::DeleteClient(session_t peer_id, ClientDeletionReason reason) {
     //Peer_id might be P.ID if are an slave
-    bool was_in_slave = AreSlave;
+    bool was_in_slave = *AreSlave;
     std::wstring message;
     {
         if (ServersNetworkObject->AreSlave) {
@@ -386,13 +386,14 @@ void Server::DeleteClient(session_t peer_id, ClientDeletionReason reason) {
         {
             if (player && reason != CDR_DENY) {
                 std::string name = player->getName();
-                actionstream << name << " " << (reason == CDR_TIMEOUT ? "times out." : " leaves game.") << std::endl;
+                actionstream << name << " " << (reason == CDR_TIMEOUT ? "times out." : "leaves game.") << "; Peerid="<<peer_id<< std::endl;
             }
         }
         //Delete references
         if (!ServersNetworkObject->AreSlave) {
-            MutexAutoLock env_lock(m_env_mutex);
+            m_clients.lock();
             m_clients.DeleteClient(peer_id);
+            m_clients.unlock();
         } else {
             delete ClientDataTable.Get(peer_id);
             ClientDataTable.Erase(peer_id);
