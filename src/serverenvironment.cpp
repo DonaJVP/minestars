@@ -1274,22 +1274,30 @@ void ServerEnvironment::clearObjects(ClearObjectsMode mode, uint16_t mapid)
 		<< " in " << num_blocks_cleared << " blocks" << std::endl;
 }
 
+// m_aom_player_reading modes:
+// 0: can be read
+// 1: reading
+// 2: saving contents
+
+#include <atomic>
 void ServerEnvironment::stepPlayers() {
-	float dtime = 0.020f;
-	bool send_recommended = true;
-	QueueMutex.lock();
-	auto cb_state = [this, dtime, send_recommended] (ServerActiveObject *obj) {
+	// Maybe be different.
+	if (m_aom_player_reading.load() == 0x01ULL) {
+		return;
+	}
+	m_aom_player_reading.store(0x02ULL);
+	auto cb_state = [this] (ServerActiveObject *obj) {
 		if (obj->isGone())
 			return;
 		if (obj->getType() != ACTIVEOBJECT_TYPE_PLAYER)
 			return;
 		// Step object
-		obj->step(dtime, send_recommended); //This might run on a different thread.
+		obj->step(0.020f, true);
 		// Read messages from object
-		obj->dumpAOMessagesToQueue(m_active_object_messages);
+		obj->dumpAOMessagesToQueue(m_active_object_messages_players);
 	};
-	QueueMutex.unlock();
-	m_ao_manager.step(dtime, cb_state);
+	m_ao_manager.step(0.020f, cb_state);
+	m_aom_player_reading.store(0x0ULL);
 }
 
 void ServerEnvironment::stepScript(float dtime) {
@@ -1684,7 +1692,7 @@ player_radius, std::set<u16> &current_objects, std::queue<u16> &added_objects)
 		player_radius_f = 0.0f;
 
 	m_ao_manager.getAddedActiveObjectsAroundPos(playersao->getBasePosition(),
-radius_f, player_radius_f, current_objects, added_objects, playersao->getPlayer()->m_map_id);
+radius_f, player_radius_f, current_objects, added_objects, playersao->getMapId());
 }
 
 /*
@@ -1767,6 +1775,15 @@ bool ServerEnvironment::getActiveObjectMessage(ActiveObjectMessage *dest)
 	QueueMutex.lock();
 	if(m_active_object_messages.empty()) {
 		QueueMutex.unlock();
+		if (m_active_object_messages_players.empty())
+			return false;
+		if (m_aom_player_reading.load() == 0x0ULL) {
+			m_aom_player_reading.store(0x1ULL);
+			*dest = std::move(m_active_object_messages_players.front());
+			m_active_object_messages_players.pop();
+			m_aom_player_reading.store(0x0ULL);
+			return true;
+		}
 		return false;
 	}
 
