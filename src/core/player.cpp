@@ -375,7 +375,7 @@ void Server::DeleteClient(session_t peer_id, ClientDeletionReason reason) {
                 */
                 // run scripts
                 //m_script->on_leaveplayer(playersao, reason == CDR_TIMEOUT);
-                (reinterpret_cast<void*(*)(PlayerSAO*, ClientDeletionReason)>(AddonsCallbacks[CALLBACK_ON_LEAVEPLAYER]))(playersao, reason);
+                (reinterpret_cast<void*(*)(PlayerSAO*, ClientDeletionReason*)>(AddonsCallbacks[CALLBACK_ON_LEAVEPLAYER]))(playersao, &reason);
                 playersao->disconnected();
             }
         }
