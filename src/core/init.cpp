@@ -78,8 +78,10 @@
 #include "../addons/addons.hpp"
 #include "addons/cblks_def.hpp"
 #include "NetworkEngine.h"
+#include "handles.h"
 
 uint16_t ThisServID = 0; //Changed when the server initializes
+std::unordered_map<std::string, uint64_t> SHARED_RESOURCES = {{"minestars", UINT64_MAX}};
 
 //NOTE: I DON'T LIKE THOSE FUNCTIONS THAT SAVES CYCLE INFOS ON THE MEMORY, SO I'VE DELETED THOSE. SORRY.
 
@@ -91,7 +93,7 @@ public:
 	void *run() {
 		while (!stopRequested()) {
 			m_env->stepPlayers();
-			std::this_thread::sleep_for(std::chrono::milliseconds(10));
+			std::this_thread::sleep_for(std::chrono::milliseconds(20));
 		}
 	}
 private:
@@ -180,7 +182,7 @@ public:
                 NetworkPacket pkt = core->QueuedPackets.pop();
                 core->ProcessData(&pkt);
             }
-            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
         }
         return nullptr;
     }
@@ -196,9 +198,9 @@ public:
     ServInternal(Server *serv): Thread("ServInternal"), m_server(serv) {}
     void *run() {
         if (m_server->ServersNetworkObject->AreSlave)
-            while (!stopRequested()) { m_server->AsyncRunStepSlave(false); }
+            while (!stopRequested()) { m_server->AsyncRunStepSlave(false); std::this_thread::sleep_for(std::chrono::milliseconds(20)); }
         else
-            while (!stopRequested()) { m_server->AsyncRunStepMain(false); }
+            while (!stopRequested()) { m_server->AsyncRunStepMain(false); std::this_thread::sleep_for(std::chrono::milliseconds(20)); }
         return nullptr;
     }
 private:
@@ -306,6 +308,7 @@ public:
             }
             if (node_meta_updates.size() > 0)
                 core->sendMetadataChanged(node_meta_updates);
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
         }
         return nullptr;
     }
@@ -334,7 +337,7 @@ public:
             else
                 slavef();
             //Pause a little
-            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
         }
         return nullptr;
     }
@@ -438,16 +441,18 @@ public:
         // Route data to every client
         std::string reliable_data, unreliable_data;
         for (const auto &client_it : clients) {
-
             reliable_data.clear();
             unreliable_data.clear();
             RemoteClient *client = client_it.second;
+            
             PlayerSAO *player = m_server->getPlayerSAO(client->peer_id);
             RemotePlayer *p = m_env->getPlayer(client->peer_id);
             //verbosestream << "a" << std::endl;
             if (!p || p->to_other_server)
                 continue;
 
+            m_server->SendActiveObjectRemoveAdd(client, player);
+            
             // Go through all objects in message buffer
             for (const auto &buffered_message : buffered_messages) {
 
@@ -464,7 +469,7 @@ public:
                 if (!sao)
                     verbosestream << "no sao for " << id << ", " <<client->peer_id<<std::endl;
 */
-                if (!sao || client->m_known_objects.find(id) == client->m_known_objects.end())
+                if (!sao || client->m_known_objects.find(id) == client->m_known_objects.end()) // FIXME: Message should be saved if a race condition have been created.
                     continue;
 
                 //warningstream << "SENT: " << id<< ", " << p->getPeerId() << "," << p->getName() << std::endl;
@@ -940,7 +945,7 @@ void Server::AsyncRunStepMain(bool initial_step) {
             }
             counter += dtime;
     }
-    m_clients.lock();
+    /*m_clients.lock();
     const RemoteClientMap &clients = m_clients.getClientList();
     //m_player_gauge->set(clients.size());
     for (const auto &client_it : clients) {
@@ -958,7 +963,7 @@ void Server::AsyncRunStepMain(bool initial_step) {
             continue;
         SendActiveObjectRemoveAdd(client, playersao);
     }
-    m_clients.unlock();
+    m_clients.unlock();*/
     /*if (m_mod_storage_save_timer <= 0.0f) {
         m_mod_storage_save_timer = g_settings->getFloat("server_map_save_interval");
         int n = 0;
@@ -1267,7 +1272,7 @@ v3f ServerSoundParams::getPos(ServerEnvironment *env, bool *pos_exists) const
 
 //BEGIN ServerConsoleManagement
 
-//NOTE: Add an console chat, without external libraries, using std::cin, std::stdout, and others..... . . . .
+//TODO: Add an console chat, without external libraries, using std::cin, std::stdout, and others..... . . . .
 
 //END ServerConsoleManagement
 
@@ -1286,7 +1291,7 @@ void dedicated_server_loop(Server &server, bool &kill)
     for(;;) {
         // This is kind of a hack but can be done like this
         // because server.step() is very light
-        sleep_ms((int)(steplen*1000.0));
+        sleep_ms((int)(steplen*1000.0f));
         server.step(steplen);
 
         if (server.isShutdownRequested() || kill)
