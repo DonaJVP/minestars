@@ -64,7 +64,10 @@ public:
 	}
 };
 
+class ServerActiveObject;
 class RemotePlayer;
+
+using _callback_ACT2 = void(*)(RemotePlayer*);
 
 class PlayerSAO : public UnitSAO
 {
@@ -187,6 +190,8 @@ public:
 	
 	std::string GetInitData(u16 proto);
 	void setServerState(const bool st) { _slave_server = st; }
+	_callback_ACT2 onStepMovement = nullptr;
+	ServerActiveObject *head = nullptr;
 private:
 	std::string getPropertyPacket(const u16 protocol_version);
 	void unlinkPlayerSessionAndSave();

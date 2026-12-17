@@ -42,18 +42,13 @@ public:
 	// Used by the environment to load SAO
 	LuaEntitySAO(ServerEnvironment *env, v3f pos, const std::string &data, uint16_t mapid);
 	// Used by the Lua API
-	LuaEntitySAO(ServerEnvironment *env, v3f pos, const std::string &name,
-			const std::string &state) :
-			UnitSAO(env, pos),
-			m_init_name(name), m_init_state(state)
-	{
-	}
+	LuaEntitySAO(ServerEnvironment *env, v3f pos, const std::string &name, const std::string &state);
 	~LuaEntitySAO();
 	ActiveObjectType getType() const { return ACTIVEOBJECT_TYPE_LUAENTITY; }
 	ActiveObjectType getSendType() const { return ACTIVEOBJECT_TYPE_GENERIC; }
 	virtual void addedToEnvironment(u32 dtime_s);
 	void step(float dtime, bool send_recommended);
-	std::string getClientInitializationData(u16 protocol_version) { return getClientInitializationData(protocol_version, getId()); }
+	std::string getClientInitializationData(u16 protocol_version) { return getClientInitializationData(protocol_version, m_id); }
 	std::string getClientInitializationData(u16 protocol_version, u16 used_id);
 	bool isStaticAllowed() const { return m_prop.static_save; }
 	bool shouldUnload() const { return true; }

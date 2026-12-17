@@ -105,6 +105,19 @@ mapid)
 	m_rotation = rotation;
 }
 
+LuaEntitySAO::LuaEntitySAO(ServerEnvironment *env, v3f pos, const std::string &name, const std::string &state): UnitSAO(env, pos), m_init_name(name), m_init_state(state) {
+	builtin_step_ = &_c0;
+	builtin_delete = &_c1;
+	builtin_spawned = &_c2;
+	builtin_getProperties = &_c3;
+	builtin_activate = &_c4;
+	builtin_deactivate = &_c1;
+	builtin_getStaticData = &_c5;
+	builtin_punch = &_c6;
+	builtin_ondeath = &_c7;
+	builtin_onrightclick = &_c7;
+}
+
 LuaEntitySAO::~LuaEntitySAO()
 {
 	if(m_registered){
@@ -249,6 +262,8 @@ void LuaEntitySAO::step(float dtime, bool send_recommended)
 
 			sendPosition(true, false);
 		}
+	} else {
+		//sendPosition(false, true);
 	}
 
 	sendOutdatedData();

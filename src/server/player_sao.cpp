@@ -266,8 +266,11 @@ void PlayerSAO::step(float dtime, bool send_recommended)
 	if (m_player->inventory.checkModified())
 		m_env->m_server->SendInventory(this, true); //This should've on the player_sao part
 
-	//BEETHOVEN IS FIREEEEEEEEE
 	RemotePlayer *player = getPlayer();
+	if (onStepMovement != nullptr) {
+		onStepMovement(player);
+	}
+	
 	if (!player->multicraftplayer) {
 		if (player->sneakpressed != player->lastsneakpressed) {
 			player->lastsneakpressed = player->sneakpressed;
@@ -610,17 +613,13 @@ void PlayerSAO::setHP(s32 hp, const PlayerHPChangeReason &reason)
 
 	{
 		m_env->queueOnChangeHP(this, m_hp - hp, reason); //NOTE: Why it is reversed? //getScriptIface()->on_player_hpchange(this, hp - m_hp, reason);
-		s32 hp_change = 0; //FIXME: CHANGE THIS TO BE AN CALLBACK > PLEASE
-		if (hp_change == 0)
-			return;
-
-		hp = m_hp + hp_change;
+		//hp = m_hp + hp_change;
 	}
 
 	s32 oldhp = m_hp;
 	hp = rangelim(hp, 0, m_prop.hp_max);
 
-	if (hp < oldhp && isImmortal())
+	if (isImmortal())
 		return; // Do not allow immortal players to be damaged
 
 	m_hp = hp;

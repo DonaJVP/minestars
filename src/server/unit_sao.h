@@ -24,7 +24,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "object_properties.h"
 #include "serveractiveobject.h"
 
-using __UnitSAO__CB_0 = void(*)(int);
+class UnitSAO;
+using __UnitSAO__CB_0 = void(*)(UnitSAO *obj, int);
 
 class UnitSAO : public ServerActiveObject
 {
@@ -96,7 +97,7 @@ public:
 			const v3f &position, const v3f &rotation,
 			const u16 protocol_version);
 	void sendPunchCommand();
-
+	
 	// Some callbacks
 	__UnitSAO__CB_0 onDetach;
 	__UnitSAO__CB_0 onAttach;

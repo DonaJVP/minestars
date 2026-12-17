@@ -65,6 +65,7 @@ struct ObjectProperties
 	bool use_texture_alpha = false;
 	bool shaded = true;
 	bool show_on_minimap = false;
+	bool isHead = false;
 
 	ObjectProperties();
 	std::string dump();
