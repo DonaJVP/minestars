@@ -479,6 +479,7 @@ public:
 	void SetBlocksNotSent(std::map<v3s16, MapBlock *>& block);
 	// Ban checking
 	BanManager *m_banmanager = nullptr;
+	void SendActiveObjectRemoveAdd(RemoteClient *client, PlayerSAO *playersao);
 private:
 	friend class EmergeThread;
 	friend class RemoteClient;
@@ -564,7 +565,6 @@ private:
 	void SendSpawnParticle(uint16_t peer_id, u16 protocol_version,
 		const ParticleParameters &p);
 
-	void SendActiveObjectRemoveAdd(RemoteClient *client, PlayerSAO *playersao);
 	void SendCSMRestrictionFlags(session_t peer_id);
 
 	void SendActiveObjectRemoveAdd_SLAVE(ClientDataHelper *client, PlayerSAO *playersao);
