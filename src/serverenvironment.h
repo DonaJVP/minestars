@@ -25,12 +25,12 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "server.h"
 #include "settings.h"
 #include "server/activeobjectmgr.h"
-#include "util/numeric.h"
 #include "constants.h"
 #include "core/lib/mt_queue.h"
 #include "server/player_sao.h"
 //#include "abm_threading.h"
 #include <algorithm>
+#include <atomic>
 #include <cstdint>
 #include <set>
 #include <random>
@@ -52,6 +52,7 @@ class ServerScripting;
 class ABME_Threading;
 class ActiveBlockModifier;
 class NetworkPacket;
+class Thread;
 
 //Nodes to apply
 struct PerNodeQueue {
@@ -348,6 +349,7 @@ HyperMap*> *maps);
 	RemotePlayer *getPlayerByID(const uint16_t id);
 	RemotePlayer *getPlayer(const char* name);
 	const std::vector<RemotePlayer *> getPlayers(); //const { return m_players; }
+	const std::vector<RemotePlayer*> *getPlayersPtr() { return &m_players; }
 	u32 getPlayerCount(); //const { return m_players.size(); }
 
 	static bool migratePlayersDatabase(const GameParams &game_params,
@@ -464,6 +466,8 @@ private:
 	const std::string m_path_world;
 	// Outgoing network message buffer for active objects
 	std::queue<ActiveObjectMessage> m_active_object_messages;
+	std::queue<ActiveObjectMessage> m_active_object_messages_players;
+	std::atomic<uint64_t> m_aom_player_reading;
 	// Some timers
 	float m_send_recommended_timer = 0.0f;
 	IntervalLimiter m_object_management_interval;
