@@ -856,16 +856,6 @@ void Server::process_PlayerPos(RemotePlayer *player, PlayerSAO *playersao,
 	if (!player->multicraftplayer) {
 		player->sneakpressed = (keyPressed & (0x1 << 6));
 	}
-	
-	if (keyPressed != player->LastKeyPressed) {
-		//m_script->PLAYER_on_move(player, keyPressed, pitch);
-		player->LastKeyPressed = keyPressed;
-	}
-	
-	if (player->lastPitch != pitch) {
-		player->lastPitch = pitch;
-		//m_script->PLAYER_head_move(player, pitch);
-	}
 }
 
 void Server::handleCommand_PlayerPos(NetworkPacket* pkt)
@@ -1792,7 +1782,7 @@ getNodeBlockPos(pointed.node_abovesurface), false);
 		if (!ServersNetworkObject->AreSlave) {
 			RemoteClient *client = getClient(peer_id);
 			// Send unusual result (that is, node not being removed)
-			if (m_env->getMap(PlayerToMap.Get(m_env->getPlayer(playerid)->getName()).mapid).getNode(p_under).getContent() != CONTENT_AIR)
+			if (m_env->getMap(PlayerToMap.Get(player->getName()).mapid).getNode(p_under).getContent() != CONTENT_AIR)
 				// Re-send block to revert change on client-side
 				client->SetBlockNotSent(blockpos);
 			else
@@ -1800,7 +1790,7 @@ getNodeBlockPos(pointed.node_abovesurface), false);
 		} else {
 			ClientDataHelper *client = ClientDataTable.Get(playerid);
 			// Send unusual result (that is, node not being removed)
-			if (m_env->getMap(PlayerToMap.Get(m_env->getPlayer(playerid)->getName()).mapid).getNode(p_under).getContent() != CONTENT_AIR)
+			if (m_env->getMap(PlayerToMap.Get(player->getName()).mapid).getNode(p_under).getContent() != CONTENT_AIR)
 				// Re-send block to revert change on client-side
 				client->SetBlockNotSent(blockpos);
 			else
