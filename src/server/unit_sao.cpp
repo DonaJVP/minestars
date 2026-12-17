@@ -22,7 +22,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #include "scripting_server.h"
 #include "serverenvironment.h"
 
-void _USAO_CB_EX(int parent_id) {
+void _USAO_CB_EX(UnitSAO *obj, int parent_id) {
 	// Nothing.
 }
 
@@ -157,9 +157,9 @@ void UnitSAO::setAttachment(int parent_id, const std::string &bone, v3f position
 	m_force_visible = force_visible;
 	m_attachment_sent = false;
 
-	if (parent_id != old_parent) {
-		onDetach(old_parent);
-		onAttach(parent_id);
+	if (parent_id != old_parent && old_parent != 0) {
+		onDetach(this, old_parent);
+		onAttach(this, parent_id);
 	}
 }
 
@@ -265,6 +265,8 @@ std::string UnitSAO::generateUpdateAttachmentCommand(const u16 protocol_version)
 	// command
 	writeU8(os, AO_CMD_ATTACH_TO);
 	// parameters
+	if (m_attachment_parent_id == 0)
+		errorstream << "Attachment sent but parent id is 0" << std::endl;
 	writeS16(os, m_attachment_parent_id);
 	os << serializeString16(m_attachment_bone);
 
