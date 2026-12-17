@@ -38,9 +38,9 @@ struct _ADDONinstance {
 
 class servAddons {
 public:
-    servAddons(Server *s): serv(s) {}
+    servAddons(Server *s);
     bool initializeSet(const std::string &pathToDir);
-    void loadAddon(const std::string &path);
+    void loadAddon(const std::string &path, const std::string &fPath = "");
     bool unloadAddon(const std::string &name);
     std::vector<std::string> getAddonsList();
     // ASMJIT REFERENCES
@@ -51,7 +51,7 @@ public:
     std::vector<std::vector<uint64_t>> CBregistered;
     void setCallbackStatus(bool status);
     void insertMediaPath(const std::string path);
-    inline std::vector<std::string> getMediaPaths() { return mediaPaths; }
+    std::vector<std::string> getMediaPaths() { return mediaPaths; }
 private:
     Server *serv;
     std::vector<std::string> mediaPaths;

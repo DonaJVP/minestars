@@ -12,7 +12,13 @@ using __CreateModFn = hyperMod*(*)(Server*);
 servAddons *SERVER_ADDONS = nullptr;
 
 //servAddons
-void servAddons::loadAddon(const std::string& path) {
+servAddons::servAddons(Server *s): serv(s) {
+    // Fill callbacks list.
+    for (int i = 0; i < 20; i++)
+        CBregistered.push_back(std::vector<uint64_t>( { } ));
+}
+
+void servAddons::loadAddon(const std::string& path, const std::string &fPath) {
     void* handle = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
     if (!handle) {
         throw std::runtime_error(dlerror());
@@ -45,7 +51,7 @@ void servAddons::loadAddon(const std::string& path) {
     Mod.name = std::string(i.name, strlen(i.name));
     addons.push_back(Mod);
     
-    rMod->init(path, serv, this);
+    rMod->init(fPath == "" ? path : fPath, serv, this);
 }
 
 bool servAddons::unloadAddon(const std::string &name) {
@@ -69,9 +75,6 @@ bool servAddons::unloadAddon(const std::string &name) {
 
 bool servAddons::initializeSet(const std::string &pathToDir) {
     SERVER_ADDONS = this;
-    // Fill callbacks list.
-    for (int i = 0; i < 20; i++)
-        CBregistered.push_back(std::vector<uint64_t>( { } ));
     // Secure.
     fs::CreateAllDirs(pathToDir);
     // List every folder in this path.
@@ -84,10 +87,10 @@ bool servAddons::initializeSet(const std::string &pathToDir) {
                 warningstream << FUNCTION_NAME << ": Addon might have been set badly: " << pathToDir << "/" << i.name << std::endl;
                 return false;
             } else {
-                loadAddon(pathToDir+"/"+i.name+"/addon.so");
+                loadAddon(pathToDir+"/"+i.name+"/addon.so", pathToDir+"/"+i.name);
             }
         } else {
-            loadAddon(pathToDir+"/addon.so");
+            loadAddon(pathToDir+"/addon.so", pathToDir+"/"+i.name);
         }
     }
     return true;
@@ -107,6 +110,7 @@ void servAddons::setCallbackStatus(bool status) {
 }
 
 void servAddons::insertMediaPath(const std::string path) {
+    actionstream << "Added media path: " << path << std::endl;
     mediaPaths.push_back(path);
 }
 
