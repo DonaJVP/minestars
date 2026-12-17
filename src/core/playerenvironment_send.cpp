@@ -50,6 +50,11 @@ std::string _F_helper(const std::string &name, const std::string &message) {
     return name+(std::string(": "))+message;
 }
 
+bool _F_CC_helper(const std::string &name, const std::string &msg) {
+    return true;
+}
+
+_on_chatmessage on_chat_message = &_F_CC_helper;
 _formatChatMessage formatChatMessage = &_F_helper;
 
 //ARGS: peer_id: p.id or session pid; protocol_version.
@@ -1400,6 +1405,8 @@ void Server::SendActiveObjectRemoveAdd(RemoteClient *client, PlayerSAO *playersa
         if (obj && obj->m_known_by_count > 0)
             obj->m_known_by_count--;
 
+        verbosestream << "Server::SendActiveObjectRemoveAdd: Object id removed: " << id << "; name=" << obj->getDescription() << " player=" << playersao->getPlayer()->getName() << std::endl;
+        
         removed_objects.pop();
     }
 
@@ -1427,9 +1434,10 @@ void Server::SendActiveObjectRemoveAdd(RemoteClient *client, PlayerSAO *playersa
         writeU8((u8*)buf, type);
         data.append(buf, 1);
 
-        data.append(serializeString32(
-            obj->getClientInitializationData(client->net_proto_version)));
-
+        data.append(serializeString32(obj->getClientInitializationData(client->net_proto_version)));
+        
+        verbosestream << "Server::SendActiveObjectRemoveAdd: Object id added: " << id << "; name=" << obj->getDescription() << " player=" << playersao->getPlayer()->getName() <<  std::endl;
+        
         // Add to known objects
         client->m_known_objects.insert(id);
 
@@ -1445,7 +1453,7 @@ void Server::SendActiveObjectRemoveAdd(RemoteClient *client, PlayerSAO *playersa
 
     verbosestream << "Server::SendActiveObjectRemoveAdd: "
     << removed_count << " removed, " << added_count << " added, "
-    << "packet size is " << pkt.getSize() << std::endl;
+    << "packet size is " << pkt.getSize() << " for player " << playersao->getPlayer()->getName() << std::endl;
 }
 
 void Server::SendRemoveObjectsToClient(u16 pid, bool keep_attached_ones) {
@@ -1568,7 +1576,6 @@ void Server::SendActiveObjectRemoveAdd_SLAVE(ClientDataHelper *client, PlayerSAO
 
     NetworkPacket pkt(TOCLIENT_ACTIVE_OBJECT_REMOVE_ADD, data.size(), client->GetPlayerID_(), 0, ThisServID);
     pkt.putRawString(data.c_str(), data.size());
-
     Send(&pkt);
 
     verbosestream << "Server::SendActiveObjectRemoveAdd: " << removed_count << " removed, " << added_count << " added, " << "packet size is " << pkt.getSize() << std::endl;
@@ -1722,9 +1729,7 @@ std::wstring Server::handleChat(const std::string &name, std::wstring wmessage, 
 
     // Run script hook, exit if script ate the chat message
     //if (m_script->on_chat_message(name, message)) {
-    if (false) {
-        if (!sscsm_com)
-            actionstream << name << " issued command: " << message << std::endl;
+    if (on_chat_message(name, message)) {
         return L"";
     }
 
